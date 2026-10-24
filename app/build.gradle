@@ -20,8 +20,8 @@ android {
     }
 
     defaultConfig {
-        applicationId "com.eduprime.arduinobt"
-        minSdk 23
+        applicationId "com.eduprime.aiiotbluetoothcontroller"
+        minSdk 24
         targetSdk 36
         versionCode 1
         versionName "1.0.0"
@@ -88,7 +88,6 @@ tasks.register('copyStableToDist') {
 
 dependencies {
     implementation libs.appcompat
-    implementation libs.material
     implementation libs.activity
     implementation libs.constraintlayout
     // Adding new dependencies -START
@@ -105,10 +104,9 @@ dependencies {
     implementation "androidx.camera:camera-lifecycle:$camerax_version"
     implementation "androidx.camera:camera-view:$camerax_version"
     implementation 'com.google.mlkit:object-detection:17.0.2'
-    implementation 'com.google.mlkit:image-labeling:17.0.9'
+    implementation 'com.google.android.gms:play-services-mlkit-image-labeling:16.0.8'
+    implementation 'com.google.android.gms:play-services-base:18.5.0'
     implementation 'com.google.code.gson:gson:2.10.1'
-    implementation 'com.github.bumptech.glide:glide:4.16.0'
-    annotationProcessor 'com.github.bumptech.glide:compiler:4.16.0'
     implementation 'com.airbnb.android:lottie:6.4.0'
     // Adding new dependencies -END
     testImplementation libs.junit

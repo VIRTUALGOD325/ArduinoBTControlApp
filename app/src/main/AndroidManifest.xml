@@ -51,6 +51,8 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.ArduinoBTControl">
+        <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="ica"/>
+
         <activity
             android:name=".MainActivity"
             android:exported="true">
@@ -60,6 +62,7 @@
             </intent-filter>
         </activity>
         <activity android:name=".SplashActivity" android:exported="false"/>
+        <activity android:name=".ModelDownloadActivity" android:exported="false"/>
         <activity android:name=".ConnectionTypeActivity" android:exported="false"/>
         <activity android:name=".IoTLoginActivity"
             android:exported="false"

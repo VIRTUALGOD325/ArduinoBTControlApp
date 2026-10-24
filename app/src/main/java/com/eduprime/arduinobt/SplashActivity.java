@@ -19,6 +19,15 @@ public class SplashActivity extends BaseActivity {
 
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
             SharedPreferences settingsPrefs   = getSharedPreferences("settings", MODE_PRIVATE);
+            boolean checked = getIntent().getBooleanExtra(ModelDownloadActivity.EXTRA_CHECKED, false);
+            boolean needModels = !settingsPrefs.getBoolean(ModelDownloadActivity.KEY_READY, false)
+                    && !settingsPrefs.getBoolean(ModelDownloadActivity.KEY_SKIPPED, false);
+            // Debug builds always visit the model screen so the download flow can be tested.
+            if (!checked && (needModels || ModelDownloadActivity.isDebugBuild(this))) {
+                startActivity(new Intent(this, ModelDownloadActivity.class));
+                finish();
+                return;
+            }
             SharedPreferences connectionPrefs = getSharedPreferences("connection", MODE_PRIVATE);
 
             boolean firebaseAuth = FirebaseAuth.getInstance().getCurrentUser() != null;

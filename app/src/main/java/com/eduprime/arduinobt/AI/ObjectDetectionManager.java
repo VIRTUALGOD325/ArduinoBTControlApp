@@ -54,6 +54,9 @@ public class ObjectDetectionManager implements ImageAnalysis.Analyzer {
     private final ImageLabeler liveLabeler;
     private DetectionListener listener;
     private float confidenceThreshold = 0f;
+    // Two ML models per frame at camera fps starves the UI thread; ~6 fps is plenty for driving.
+    private static final long MIN_FRAME_GAP_MS = 150;
+    private long lastFrameMs = 0;
 
     public ObjectDetectionManager() {
         ObjectDetectorOptions opts = new ObjectDetectorOptions.Builder()
@@ -83,8 +86,10 @@ public class ObjectDetectionManager implements ImageAnalysis.Analyzer {
     @Override
     @SuppressWarnings("UnsafeOptInUsageError")
     public void analyze(@NonNull ImageProxy imageProxy) {
+        long now = android.os.SystemClock.elapsedRealtime();
         Image mediaImage = imageProxy.getImage();
-        if (mediaImage == null) { imageProxy.close(); return; }
+        if (mediaImage == null || now - lastFrameMs < MIN_FRAME_GAP_MS) { imageProxy.close(); return; }
+        lastFrameMs = now;
 
         int rotation = imageProxy.getImageInfo().getRotationDegrees();
         InputImage input = InputImage.fromMediaImage(mediaImage, rotation);

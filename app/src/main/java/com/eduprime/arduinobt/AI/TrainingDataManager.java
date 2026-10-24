@@ -218,7 +218,8 @@ public class TrainingDataManager {
         for (List<String> sample : tc.sampleLabels) {
             Set<String> unique = new HashSet<>(sample); // count once per sample
             for (String label : unique) {
-                freq.merge(label, 1f / n, Float::sum);
+                Float old = freq.get(label);
+                freq.put(label, (old == null ? 0f : old) + 1f / n);
             }
         }
 

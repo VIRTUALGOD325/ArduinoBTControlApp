@@ -483,6 +483,7 @@ public class AIControlActivity extends BaseActivity {
         }
     }
 
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.Q)
     private void writeToDownloadsQ(String json, String filename) {
         try {
             ContentValues values = new ContentValues();

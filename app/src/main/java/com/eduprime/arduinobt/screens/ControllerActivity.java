@@ -146,7 +146,7 @@ public class ControllerActivity extends BaseActivity
         uiInitialized = true;
 
         if (device != null) {
-            ((TextView) findViewById(R.id.deviceName)).setText(device.getName());
+            ((TextView) findViewById(R.id.deviceName)).setText(BluetoothService.nameOf(device));
             if (!btService.isConnected()) {
                 updateStatus(false);
                 connectToDevice(device);
@@ -197,7 +197,7 @@ public class ControllerActivity extends BaseActivity
         // Landscape controller mode
         findViewById(R.id.landscapeBtn).setOnClickListener(v -> {
             Intent i = new Intent(this, LandscapeControllerActivity.class);
-            if (device != null) i.putExtra("device_name", device.getName());
+            if (device != null) i.putExtra("device_name", BluetoothService.nameOf(device));
             startActivity(i);
         });
 
@@ -408,7 +408,7 @@ public class ControllerActivity extends BaseActivity
     private void connectToDevice(BluetoothDevice device) {
         connectingDialog = new MaterialAlertDialogBuilder(this)
                 .setTitle("Connecting...")
-                .setMessage("Connecting to " + device.getName() + "\nMake sure the device is on.")
+                .setMessage("Connecting to " + BluetoothService.nameOf(device) + "\nMake sure the device is on.")
                 .setCancelable(false)
                 .create();
         connectingDialog.show();
@@ -418,7 +418,7 @@ public class ControllerActivity extends BaseActivity
             public void onConnected() {
                 dismissDialog();
                 updateStatus(true);
-                NotificationHelper.notifyConnected(ControllerActivity.this, device.getName());
+                NotificationHelper.notifyConnected(ControllerActivity.this, BluetoothService.nameOf(device));
             }
 
             @Override
@@ -427,7 +427,7 @@ public class ControllerActivity extends BaseActivity
                 updateStatus(false);
                 new MaterialAlertDialogBuilder(ControllerActivity.this)
                         .setTitle("Connection Failed")
-                        .setMessage("Could not connect to " + device.getName() + ".\n" + reason)
+                        .setMessage("Could not connect to " + BluetoothService.nameOf(device) + ".\n" + reason)
                         .setPositiveButton("OK", null)
                         .show();
             }

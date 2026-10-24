@@ -1,6 +1,7 @@
 package com.eduprime.arduinobt.screens;
 
 import android.bluetooth.BluetoothDevice;
+import com.eduprime.arduinobt.bluetooth.BluetoothService;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -38,7 +39,7 @@ public class DeviceAdapter extends RecyclerView.Adapter<DeviceAdapter.ViewHolder
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         BluetoothDevice device = devices.get(position);
-        String name = device.getName();
+        String name = BluetoothService.nameOf(device);
         holder.deviceName.setText(name != null ? name : "Unknown Device");
         holder.deviceAddress.setText(device.getAddress());
         holder.deviceStatus.setText("Paired");
