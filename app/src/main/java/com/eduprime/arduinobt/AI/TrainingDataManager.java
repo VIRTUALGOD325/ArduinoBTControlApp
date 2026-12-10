@@ -76,7 +76,7 @@ public class TrainingDataManager {
 
     private final Context context;
     private Map<String, TrainingClass> classes;
-    private float matchThreshold = 0.15f;
+    private float matchThreshold = 0.40f;
 
     public TrainingDataManager(Context context) {
         this.context = context.getApplicationContext();

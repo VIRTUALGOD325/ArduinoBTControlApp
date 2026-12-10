@@ -109,6 +109,7 @@ public class AIControlActivity extends BaseActivity {
     // ── State ─────────────────────────────────────────────────────────────────
     private int currentMode = MODE_DETECT;
     private long lastCmdTime = 0;
+    private String lastSentCmd = null; // auto-drive only sends when the command changes
     private String selectedClass = null;
     private String pendingExportJson = null;
 
@@ -268,6 +269,7 @@ public class AIControlActivity extends BaseActivity {
                 detectedConf.setText("Point camera at something!");
                 detectedCommand.setText("--");
                 setAnimState(false);
+                lastSentCmd = null; // object gone — resend when it comes back
                 return;
             }
 
@@ -299,6 +301,7 @@ public class AIControlActivity extends BaseActivity {
             }
 
             boolean hasCommand = command != null && !command.trim().isEmpty();
+            if (!hasCommand) lastSentCmd = null;
 
             detectedName.setText(displayLabel);
             detectedConf.setText(confText);
@@ -306,10 +309,12 @@ public class AIControlActivity extends BaseActivity {
             modeLabel.setText("👁️ " + displayLabel);
             setAnimState(match != null);
 
-            if (autoDriveSwitch.isChecked() && hasCommand && btService.isConnected()) {
+            if (autoDriveSwitch.isChecked() && hasCommand && btService.isConnected()
+                    && !command.equals(lastSentCmd)) {
                 long now = System.currentTimeMillis();
                 if (now - lastCmdTime > cmdThrottleMs) {
                     lastCmdTime = now;
+                    lastSentCmd = command;
                     btService.send(command);
                     if (match != null) {
                         NotificationHelper.notifyDetected(this, match.className, command);
@@ -580,8 +585,8 @@ public class AIControlActivity extends BaseActivity {
 
     private void setupMlParams() {
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
-        int savedConf  = prefs.getInt("confidence", 0);
-        int savedMatch = prefs.getInt("matchThreshold", 15);
+        int savedConf  = prefs.getInt("confidence", 50);
+        int savedMatch = prefs.getInt("matchThreshold", 40);
 
         seekConfidence.setProgress(savedConf);
         seekMatchThreshold.setProgress(savedMatch);
@@ -670,7 +675,8 @@ public class AIControlActivity extends BaseActivity {
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         int throttleSteps = prefs.getInt("throttleSteps", 2);
         cmdThrottleMs = (throttleSteps + 1) * 100L;
-        trainingManager.setMatchThreshold(prefs.getInt("matchThreshold", 15) / 100f);
+        trainingManager.setMatchThreshold(prefs.getInt("matchThreshold", 40) / 100f);
+        detectionManager.setConfidenceThreshold(prefs.getInt("confidence", 50) / 100f);
         if (cameraProvider == null
                 && ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
                    == PackageManager.PERMISSION_GRANTED) {

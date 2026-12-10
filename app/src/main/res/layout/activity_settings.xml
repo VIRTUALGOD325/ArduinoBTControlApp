@@ -218,6 +218,45 @@
                 </LinearLayout>
             </LinearLayout>
 
+            <!-- ─── Tilt Commands ─── -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="TILT COMMANDS"
+                android:textColor="#FFB86C"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:layout_marginBottom="10dp"/>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="@drawable/bg_card_dark"
+                android:padding="16dp"
+                android:layout_marginBottom="20dp">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginBottom="10dp">
+                    <TextView android:layout_width="100dp" android:layout_height="wrap_content" android:text="↑  Tilt fwd" android:textColor="#E5E2E1" android:textSize="13sp"/>
+                    <EditText android:id="@+id/tiltFwd" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:background="@drawable/input_bg" android:textColor="#FFB86C" android:textSize="13sp" android:fontFamily="monospace" android:paddingHorizontal="12dp" android:layout_marginStart="8dp" android:inputType="text"/>
+                </LinearLayout>
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginBottom="10dp">
+                    <TextView android:layout_width="100dp" android:layout_height="wrap_content" android:text="↓  Tilt back" android:textColor="#E5E2E1" android:textSize="13sp"/>
+                    <EditText android:id="@+id/tiltBack" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:background="@drawable/input_bg" android:textColor="#FFB86C" android:textSize="13sp" android:fontFamily="monospace" android:paddingHorizontal="12dp" android:layout_marginStart="8dp" android:inputType="text"/>
+                </LinearLayout>
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginBottom="10dp">
+                    <TextView android:layout_width="100dp" android:layout_height="wrap_content" android:text="←  Tilt left" android:textColor="#E5E2E1" android:textSize="13sp"/>
+                    <EditText android:id="@+id/tiltLeft" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:background="@drawable/input_bg" android:textColor="#FFB86C" android:textSize="13sp" android:fontFamily="monospace" android:paddingHorizontal="12dp" android:layout_marginStart="8dp" android:inputType="text"/>
+                </LinearLayout>
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginBottom="10dp">
+                    <TextView android:layout_width="100dp" android:layout_height="wrap_content" android:text="→  Tilt right" android:textColor="#E5E2E1" android:textSize="13sp"/>
+                    <EditText android:id="@+id/tiltRight" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:background="@drawable/input_bg" android:textColor="#FFB86C" android:textSize="13sp" android:fontFamily="monospace" android:paddingHorizontal="12dp" android:layout_marginStart="8dp" android:inputType="text"/>
+                </LinearLayout>
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+                    <TextView android:layout_width="100dp" android:layout_height="wrap_content" android:text="⏹  Level" android:textColor="#E5E2E1" android:textSize="13sp"/>
+                    <EditText android:id="@+id/tiltStop" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:background="@drawable/input_bg" android:textColor="#FFB86C" android:textSize="13sp" android:fontFamily="monospace" android:paddingHorizontal="12dp" android:layout_marginStart="8dp" android:inputType="text"/>
+                </LinearLayout>
+            </LinearLayout>
+
             <!-- ─── Numpad Commands (collapsible) ─── -->
             <LinearLayout
                 android:id="@+id/numpadHeader"

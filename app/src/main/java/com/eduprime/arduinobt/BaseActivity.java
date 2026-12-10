@@ -15,6 +15,22 @@ public abstract class BaseActivity extends AppCompatActivity {
     }
 
     /**
+     * Immersive flags + forced edge-to-edge (targetSdk 35+) mean adjustResize no longer
+     * shrinks the window, so the keyboard covered text inputs (e.g. the terminal's send
+     * box). Pad the content by the keyboard height instead.
+     */
+    @Override
+    protected void onPostCreate(Bundle savedInstanceState) {
+        super.onPostCreate(savedInstanceState);
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R) return;
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(android.R.id.content), (v, insets) -> {
+            v.setPadding(0, 0, 0,
+                    insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime()).bottom);
+            return insets;
+        });
+    }
+
+    /**
      * Called after every setContentView(). Overrides Material3's NavigationBarView
      * inset listener which otherwise adds system-nav-bar height as bottom padding,
      * causing the floating pill to appear taller than it should.

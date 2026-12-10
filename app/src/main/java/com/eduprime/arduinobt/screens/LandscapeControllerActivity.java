@@ -29,6 +29,7 @@ public class LandscapeControllerActivity extends BaseActivity
     private View btDot;
     private TextView connStatus, lastCmd, gyroToggle, latchToggle;
     private boolean gyroActive = false;
+    private String lastTiltCmd = null; // tilt sends only on change
 
     // D-Pad latch
     private boolean dpadLatch = false;
@@ -80,6 +81,7 @@ public class LandscapeControllerActivity extends BaseActivity
         // Gyroscope toggle
         gyroToggle.setOnClickListener(v -> {
             gyroActive = !gyroActive;
+            lastTiltCmd = null;
             gyroToggle.setTextColor(gyroActive ? 0xFFA8FF78 : 0xFF89919D);
             if (gyroActive)
                 sensorManager.registerListener(this, accelerometer, SensorManager.SENSOR_DELAY_GAME);
@@ -97,10 +99,10 @@ public class LandscapeControllerActivity extends BaseActivity
         setupDpad();
 
         // XYAB — respect send-on pref from portrait controller
-        findViewById(R.id.btnX).setOnTouchListener(actionTouch("cmd_a", "LED"));
-        findViewById(R.id.btnY).setOnTouchListener(actionTouch("cmd_b", "BZ"));
+        findViewById(R.id.btnX).setOnTouchListener(actionTouch("cmd_a", "W"));
+        findViewById(R.id.btnY).setOnTouchListener(actionTouch("cmd_b", "X"));
         findViewById(R.id.btnA).setOnTouchListener(actionTouch("cmd_c", "Y"));
-        findViewById(R.id.btnB).setOnTouchListener(actionTouch("cmd_d", "ESTOP"));
+        findViewById(R.id.btnB).setOnTouchListener(actionTouch("cmd_d", "Z"));
     }
 
     // ── Joystick 8-quadrant command resolver ─────────────────────────────────
@@ -110,10 +112,10 @@ public class LandscapeControllerActivity extends BaseActivity
         float ax = Math.abs(x), ay = Math.abs(y);
         if (ay > ax * 2) return y < 0 ? prefs.getString("joy_up",    "F") : prefs.getString("joy_down",  "B");
         if (ax > ay * 2) return x > 0 ? prefs.getString("joy_right", "R") : prefs.getString("joy_left",  "L");
-        if (y < 0 && x > 0) return prefs.getString("joy_ur", "FR");
-        if (y < 0)           return prefs.getString("joy_ul", "FL");
-        if (x > 0)           return prefs.getString("joy_dr", "BR");
-        return prefs.getString("joy_dl", "BL");
+        if (y < 0 && x > 0) return prefs.getString("joy_ur", "I");
+        if (y < 0)           return prefs.getString("joy_ul", "G");
+        if (x > 0)           return prefs.getString("joy_dr", "J");
+        return prefs.getString("joy_dl", "H");
     }
 
     // ── DPAD ─────────────────────────────────────────────────────────────────
@@ -228,11 +230,17 @@ public class LandscapeControllerActivity extends BaseActivity
     public void onSensorChanged(SensorEvent event) {
         if (!gyroActive || event.sensor.getType() != Sensor.TYPE_ACCELEROMETER) return;
         if (!throttle()) return;
-        float ax = event.values[0], ay = event.values[1], dead = 2.5f;
-        String cmd;
-        if (Math.abs(ax) < dead && Math.abs(ay) < dead) cmd = prefs.getString("cmd_stop",  "S");
-        else if (Math.abs(ay) >= Math.abs(ax))           cmd = ay > 0 ? prefs.getString("joy_up","F") : prefs.getString("joy_down","B");
-        else                                              cmd = ax < 0 ? prefs.getString("joy_right","R") : prefs.getString("joy_left","L");
+        // Device axes → screen axes (as in Android's AccelerometerPlay sample),
+        // since this screen is landscape.
+        float sx, sy;
+        int rot = getWindowManager().getDefaultDisplay().getRotation();
+        if      (rot == android.view.Surface.ROTATION_90)  { sx = -event.values[1]; sy =  event.values[0]; }
+        else if (rot == android.view.Surface.ROTATION_270) { sx =  event.values[1]; sy = -event.values[0]; }
+        else if (rot == android.view.Surface.ROTATION_180) { sx = -event.values[0]; sy = -event.values[1]; }
+        else                                               { sx =  event.values[0]; sy =  event.values[1]; }
+        String cmd = ControllerActivity.tiltCommand(sx, sy, prefs);
+        if (cmd.equals(lastTiltCmd)) return;
+        lastTiltCmd = cmd;
         send(cmd);
     }
 

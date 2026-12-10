@@ -16,6 +16,7 @@ public class SplashActivity extends BaseActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_splash);
+        migrateMultiCharDefaults(getSharedPreferences("settings", MODE_PRIVATE));
 
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
             SharedPreferences settingsPrefs   = getSharedPreferences("settings", MODE_PRIVATE);
@@ -53,5 +54,26 @@ public class SplashActivity extends BaseActivity {
             }
             finish();
         }, 2000);
+    }
+
+    /**
+     * Firmware reads one byte per command, so old multi-letter defaults (FL, SPD:…, LED…)
+     * were split into separate commands. Swap any saved value that still equals an old
+     * default for its single-letter replacement; user-customised values are left alone.
+     */
+    static void migrateMultiCharDefaults(SharedPreferences prefs) {
+        String[][] map = {
+                {"joy_ul", "FL", "G"}, {"joy_ur", "FR", "I"},
+                {"joy_dl", "BL", "H"}, {"joy_dr", "BR", "J"},
+                {"cmd_a", "LED", "W"},
+                {"cmd_b", "BZ", "X"},
+                {"cmd_c", "AUTO", "Y"},
+                {"cmd_d", "ESTOP", "Z"}, {"cmd_d", "STOP", "Z"},
+        };
+        SharedPreferences.Editor e = prefs.edit();
+        for (String[] m : map) {
+            if (m[1].equals(prefs.getString(m[0], null))) e.putString(m[0], m[2]);
+        }
+        e.apply();
     }
 }

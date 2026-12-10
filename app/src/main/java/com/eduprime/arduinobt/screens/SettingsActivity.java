@@ -38,14 +38,14 @@ public class SettingsActivity extends BaseActivity {
         EditText labelC = findViewById(R.id.labelC), cmdC = findViewById(R.id.cmdC);
         EditText labelD = findViewById(R.id.labelD), cmdD = findViewById(R.id.cmdD);
 
-        labelA.setText(prefs.getString("label_a", "LED BLUE"));
-        cmdA.setText(prefs.getString("cmd_a", "LED"));
+        labelA.setText(prefs.getString("label_a", "LED"));
+        cmdA.setText(prefs.getString("cmd_a", "W"));
         labelB.setText(prefs.getString("label_b", "BUZZER"));
-        cmdB.setText(prefs.getString("cmd_b", "BZ"));
+        cmdB.setText(prefs.getString("cmd_b", "X"));
         labelC.setText(prefs.getString("label_c", "Y PIN"));
         cmdC.setText(prefs.getString("cmd_c", "Y"));
         labelD.setText(prefs.getString("label_d", "EMERGENCY"));
-        cmdD.setText(prefs.getString("cmd_d", "ESTOP"));
+        cmdD.setText(prefs.getString("cmd_d", "Z"));
 
         // D-pad commands
         EditText cmdFwd   = findViewById(R.id.cmdForward);
@@ -86,10 +86,22 @@ public class SettingsActivity extends BaseActivity {
         joyLeft.setText(prefs.getString("joy_left", "L"));
         joyRight.setText(prefs.getString("joy_right","R"));
         joyStop.setText(prefs.getString("joy_stop", "S"));
-        joyUR.setText(prefs.getString("joy_ur",     "FR"));
-        joyUL.setText(prefs.getString("joy_ul",     "FL"));
-        joyDR.setText(prefs.getString("joy_dr",     "BR"));
-        joyDL.setText(prefs.getString("joy_dl",     "BL"));
+        joyUR.setText(prefs.getString("joy_ur",     "I"));
+        joyUL.setText(prefs.getString("joy_ul",     "G"));
+        joyDR.setText(prefs.getString("joy_dr",     "J"));
+        joyDL.setText(prefs.getString("joy_dl",     "H"));
+
+        // Tilt commands
+        EditText tiltFwd   = findViewById(R.id.tiltFwd);
+        EditText tiltBack  = findViewById(R.id.tiltBack);
+        EditText tiltLeft  = findViewById(R.id.tiltLeft);
+        EditText tiltRight = findViewById(R.id.tiltRight);
+        EditText tiltStop  = findViewById(R.id.tiltStop);
+        tiltFwd.setText(prefs.getString("tilt_fwd",    "F"));
+        tiltBack.setText(prefs.getString("tilt_back",  "B"));
+        tiltLeft.setText(prefs.getString("tilt_left",  "L"));
+        tiltRight.setText(prefs.getString("tilt_right","R"));
+        tiltStop.setText(prefs.getString("tilt_stop",  "S"));
 
         // Numpad commands — collapsible section
         View numpadBody   = findViewById(R.id.numpadBody);
@@ -154,13 +166,13 @@ public class SettingsActivity extends BaseActivity {
         findViewById(R.id.saveBtn).setOnClickListener(v -> {
             prefs.edit()
                     .putString("label_a",    labelA.getText().toString().trim())
-                    .putString("cmd_a",      notEmpty(cmdA,   "A"))
+                    .putString("cmd_a",      notEmpty(cmdA,   "W"))
                     .putString("label_b",    labelB.getText().toString().trim())
-                    .putString("cmd_b",      notEmpty(cmdB,   "BZ"))
+                    .putString("cmd_b",      notEmpty(cmdB,   "X"))
                     .putString("label_c",    labelC.getText().toString().trim())
-                    .putString("cmd_c",      notEmpty(cmdC,   "AUTO"))
+                    .putString("cmd_c",      notEmpty(cmdC,   "Y"))
                     .putString("label_d",    labelD.getText().toString().trim())
-                    .putString("cmd_d",      notEmpty(cmdD,   "STOP"))
+                    .putString("cmd_d",      notEmpty(cmdD,   "Z"))
                     .putString("cmd_fwd",    notEmpty(cmdFwd, "F"))
                     .putString("cmd_back",   notEmpty(cmdBck, "B"))
                     .putString("cmd_left",   notEmpty(cmdLft, "L"))
@@ -176,10 +188,16 @@ public class SettingsActivity extends BaseActivity {
                     .putString("joy_left",   notEmpty(joyLeft,  "L"))
                     .putString("joy_right",  notEmpty(joyRight, "R"))
                     .putString("joy_stop",   notEmpty(joyStop,  "S"))
-                    .putString("joy_ur",     notEmpty(joyUR,    "FR"))
-                    .putString("joy_ul",     notEmpty(joyUL,    "FL"))
-                    .putString("joy_dr",     notEmpty(joyDR,    "BR"))
-                    .putString("joy_dl",     notEmpty(joyDL,    "BL"))
+                    .putString("joy_ur",     notEmpty(joyUR,    "I"))
+                    .putString("joy_ul",     notEmpty(joyUL,    "G"))
+                    .putString("joy_dr",     notEmpty(joyDR,    "J"))
+                    .putString("joy_dl",     notEmpty(joyDL,    "H"))
+                    // Tilt
+                    .putString("tilt_fwd",   notEmpty(tiltFwd,   "F"))
+                    .putString("tilt_back",  notEmpty(tiltBack,  "B"))
+                    .putString("tilt_left",  notEmpty(tiltLeft,  "L"))
+                    .putString("tilt_right", notEmpty(tiltRight, "R"))
+                    .putString("tilt_stop",  notEmpty(tiltStop,  "S"))
                     // Numpad
                     .putString("numpad_0",   notEmpty(numCmd0,    "0"))
                     .putString("numpad_1",   notEmpty(numCmd1,    "1"))

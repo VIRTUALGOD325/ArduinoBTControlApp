@@ -53,7 +53,7 @@ public class ObjectDetectionManager implements ImageAnalysis.Analyzer {
     // Slightly lower threshold for live frames so we don't miss weaker matches
     private final ImageLabeler liveLabeler;
     private DetectionListener listener;
-    private float confidenceThreshold = 0f;
+    private float confidenceThreshold = 0.5f;
     // Two ML models per frame at camera fps starves the UI thread; ~6 fps is plenty for driving.
     private static final long MIN_FRAME_GAP_MS = 150;
     private long lastFrameMs = 0;

@@ -109,11 +109,11 @@ public class IoTSpeechToTextActivity extends BaseActivity {
         } else if (s.contains("stop") || s.contains("halt")) {
             cmd = prefs.getString("cmd_stop", "S");
         } else if (s.contains("led") || s.contains("light")) {
-            cmd = prefs.getString("cmd_a", "A");
+            cmd = prefs.getString("cmd_a", "W");
         } else if (s.contains("buzz")) {
-            cmd = prefs.getString("cmd_b", "BZ");
+            cmd = prefs.getString("cmd_b", "X");
         } else if (s.contains("auto")) {
-            cmd = prefs.getString("cmd_c", "AUTO");
+            cmd = prefs.getString("cmd_c", "Y");
         } else {
             cmd = speech;
         }
