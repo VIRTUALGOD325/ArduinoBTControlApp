@@ -357,7 +357,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
-                            android:text="Text to Speech"
+                            android:text="Speaker"
                             android:textColor="#E5E2E1"
                             android:textSize="15sp"
                             android:textStyle="bold" />
@@ -366,7 +366,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="3dp"
-                            android:text="Type text to speak"
+                            android:text="Speaks device messages"
                             android:textColor="#6B7280"
                             android:textSize="10sp" />
                     </LinearLayout>

@@ -78,12 +78,14 @@ public class IoTButtonControlActivity extends BaseActivity {
     private void bind(int viewId, String command) {
         View btn = findViewById(viewId);
         btn.setOnTouchListener((v, event) -> {
-            switch (event.getAction()) {
+            switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:  startCommand(command, btn); break;
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL: stopCommand(); break;
             }
-            return false;
+            // Must consume the gesture: these are plain TextViews, so returning false on
+            // DOWN meant UP never arrived — "NONE" was never sent and the command latched.
+            return true;
         });
     }
 

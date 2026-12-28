@@ -44,10 +44,10 @@ public class IoTJoystickActivity extends BaseActivity {
 
     private String resolveDirection(int x, int y) {
         int dx = x - 512;
-        int dy = y - 512; // positive dy = joystick pushed down = BACKWARD
+        int dy = y - 512; // y > 512 = pushed up (same axis as the web app) = FORWARD
         int threshold = 100;
         if (Math.abs(dx) < threshold && Math.abs(dy) < threshold) return "CENTER";
-        if (Math.abs(dy) >= Math.abs(dx)) return dy < 0 ? "FORWARD" : "BACKWARD";
+        if (Math.abs(dy) >= Math.abs(dx)) return dy > 0 ? "FORWARD" : "BACKWARD";
         return dx < 0 ? "RIGHT" : "LEFT";
     }
 
