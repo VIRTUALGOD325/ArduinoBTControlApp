@@ -60,8 +60,8 @@
 # ML Kit ships its own consumer rules via its AAR; this is a defensive keep
 # for the on-device model option/builder classes this app calls into
 # reflectively-adjacent code paths (result listeners) around.
--keep class com.google.mlkit.vision.** { *; }
--keep class com.google.android.gms.internal.mlkit_vision_** { *; }
+-keep class com.google.mlkit.** { *; }
+-keep class com.google.android.gms.internal.mlkit_** { *; }
 
 # ─── Google Sign-In / Play Services Auth ───────────────────────────────────
 -keep class com.google.android.gms.auth.api.signin.** { *; }

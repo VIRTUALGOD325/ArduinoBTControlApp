@@ -102,8 +102,8 @@ public class AISettingsActivity extends BaseActivity {
     // ── Tuning section ───────────────────────────────────────────────────────
 
     private void setupTuningSection() {
-        int savedConf     = prefs.getInt("confidence", 0);
-        int savedMatch    = prefs.getInt("matchThreshold", 15);
+        int savedConf     = prefs.getInt("confidence", 50);
+        int savedMatch    = prefs.getInt("matchThreshold", 40);
         int savedThrottle = prefs.getInt("throttleSteps", 2); // step index; 0=100ms … 9=1000ms
 
         seekConfidence.setProgress(savedConf);

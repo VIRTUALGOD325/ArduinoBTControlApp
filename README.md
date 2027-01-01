@@ -17,7 +17,7 @@ Deploy-readiness pass complete (see commit `d58d532`): permission-flow crash, BL
 - **Guest mode** — skip login entirely
 - **First-launch setup** — name your action buttons before you start
 - **Full-screen immersive UI** — no status bar or nav bar, designed for kids
-- **Speed slider** — sends `SPD:<value>` to control motor speed
+- **Speed slider** — sends one character per 10% step (`0`–`9`, `q` = 100%) to set motor speed
 - **BT enable prompt** — asks to turn on Bluetooth if it's off
 - **IoT dashboard (Firebase Realtime Database)** — an alternate control path for driving the robot over the internet instead of direct Bluetooth: buttons, joystick, slider, camera, speech-to-text/text-to-speech, and a terminal, all relayed through Firebase RTDB. Reachable via the connection-type picker after login.
 - **On-device AI** — object detection and a simple trainable image classifier (`AI/` package) for camera-driven autonomous modes.
@@ -38,13 +38,15 @@ Deploy-readiness pass complete (see commit `d58d532`): permission-flow crash, BL
 | Left     | `L`                |
 | Right    | `R`                |
 | Stop     | `S`                |
-| Speed    | `SPD:<0-100>`      |
-| Button A | `A`                |
-| Button B | `BZ`               |
-| Button C | `AUTO`             |
-| Button D | `STOP`             |
+| Joystick diagonals | `G` fwd-left, `I` fwd-right, `H` back-left, `J` back-right |
+| Speed    | `0`–`9` per 10% step, `q` = 100% |
+| Button A | `W`                |
+| Button B | `X`                |
+| Button C | `Y`                |
+| Button D | `Z`                |
 
-All commands are configurable in the Settings screen.
+Every default is a single character, so firmware can read commands one byte at a time.
+All commands (D-pad, joystick, tilt, buttons, numpad) are configurable in the Settings screen.
 
 ## Project Structure
 

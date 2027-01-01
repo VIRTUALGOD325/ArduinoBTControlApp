@@ -21,6 +21,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Queue;
 import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * Bluetooth service supporting:
@@ -71,6 +73,8 @@ public class BluetoothService {
 
     private final List<OnDataListener> listeners = new ArrayList<>();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    // Classic SPP writes can block on a stalled link; keep them off the UI thread.
+    private final ExecutorService writer = Executors.newSingleThreadExecutor();
 
     private Context appContext;
     private OnConnectCallback pendingConnectCallback;
@@ -80,6 +84,16 @@ public class BluetoothService {
     private String lineEnding = "\n";
 
     private BluetoothService() {}
+
+    /** Device name that never throws when BLUETOOTH_CONNECT is denied (Android 12+). */
+    public static String nameOf(BluetoothDevice device) {
+        try {
+            String n = device == null ? null : device.getName();
+            return n != null ? n : "Unknown device";
+        } catch (SecurityException e) {
+            return "Unknown device";
+        }
+    }
 
     public static BluetoothService getInstance() {
         if (instance == null) instance = new BluetoothService();
@@ -117,7 +131,7 @@ public class BluetoothService {
                 try {
                     connectClassic(device);
                     mainHandler.post(this::fireConnected);
-                } catch (IOException e) {
+                } catch (IOException | SecurityException e) {
                     mainHandler.post(() -> fireFailed(e.getMessage()));
                 }
             }).start();
@@ -144,19 +158,28 @@ public class BluetoothService {
     @SuppressWarnings("MissingPermission")
     private void connectClassic(BluetoothDevice device) throws IOException {
         connectionType = ConnectionType.CLASSIC;
+        // An active discovery scan makes connect() slow and flaky.
+        try { android.bluetooth.BluetoothAdapter.getDefaultAdapter().cancelDiscovery(); }
+        catch (RuntimeException ignored) {}
         socket = device.createRfcommSocketToServiceRecord(SPP_UUID);
-        socket.connect();
+        try {
+            socket.connect();
+        } catch (IOException e) {
+            try { socket.close(); } catch (IOException ignored) {}
+            socket = null;
+            throw e;
+        }
         outputStream = socket.getOutputStream();
         inputStream  = socket.getInputStream();
         startReadLoop();
-        Log.d(TAG, "Classic SPP connected to " + device.getName());
+        Log.d(TAG, "Classic SPP connected to " + nameOf(device));
     }
 
     @SuppressWarnings("MissingPermission")
     private void connectBle(BluetoothDevice device) {
         if (appContext == null) return;
         gatt = device.connectGatt(appContext, false, gattCallback);
-        Log.d(TAG, "BLE connecting to " + device.getName());
+        Log.d(TAG, "BLE connecting to " + nameOf(device));
     }
 
     private final BluetoothGattCallback gattCallback = new BluetoothGattCallback() {
@@ -164,7 +187,7 @@ public class BluetoothService {
         @SuppressWarnings("MissingPermission")
         public void onConnectionStateChange(BluetoothGatt g, int status, int newState) {
             if (newState == BluetoothProfile.STATE_CONNECTED) {
-                gatt.discoverServices();
+                g.discoverServices();
             } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
                 mainHandler.post(() -> {
                     fireFailed("Device disconnected");
@@ -180,14 +203,14 @@ public class BluetoothService {
             connectionType = ConnectionType.BLE_HM10;
 
             // Check HM-10 style first (FFE0/FFE1)
-            BluetoothGattService svc = gatt.getService(BLE_SERVICE_UUID);
+            BluetoothGattService svc = g.getService(BLE_SERVICE_UUID);
             if (svc != null) {
                 bleWriteChar = svc.getCharacteristic(BLE_CHAR_UUID);
                 connectionType = ConnectionType.BLE_HM10;
             }
             // Check Nordic UART (ESP32)
             if (bleWriteChar == null) {
-                svc = gatt.getService(NUS_SERVICE_UUID);
+                svc = g.getService(NUS_SERVICE_UUID);
                 if (svc != null) {
                     bleWriteChar = svc.getCharacteristic(NUS_RX_UUID);
                     BluetoothGattCharacteristic tx = svc.getCharacteristic(NUS_TX_UUID);
@@ -203,7 +226,7 @@ public class BluetoothService {
                 Log.d(TAG, "BLE ready. Type: " + connectionType);
                 mainHandler.post(BluetoothService.this::fireConnected);
             } else {
-                Log.w(TAG, "No UART service found on " + g.getDevice().getName());
+                Log.w(TAG, "No UART service found on " + nameOf(g.getDevice()));
                 mainHandler.post(() -> fireFailed("No UART service found — is this an HM-10 or ESP32?"));
             }
         }
@@ -234,10 +257,12 @@ public class BluetoothService {
             bleWriteInFlight = false;
             return;
         }
+        BluetoothGatt g = gatt; BluetoothGattCharacteristic c = bleWriteChar;
+        if (g == null || c == null) { bleWriteQueue.clear(); bleWriteInFlight = false; return; }
         bleWriteInFlight = true;
         try {
-            bleWriteChar.setValue(next);
-            gatt.writeCharacteristic(bleWriteChar);
+            c.setValue(next);
+            g.writeCharacteristic(c);
         } catch (SecurityException e) {
             bleWriteInFlight = false;
             notifyConnectionLost();
@@ -252,11 +277,13 @@ public class BluetoothService {
 
     @SuppressWarnings("MissingPermission")
     private void enableNotify(BluetoothGattCharacteristic characteristic) {
-        gatt.setCharacteristicNotification(characteristic, true);
+        BluetoothGatt g = gatt;
+        if (g == null) return;
+        g.setCharacteristicNotification(characteristic, true);
         BluetoothGattDescriptor desc = characteristic.getDescriptor(CLIENT_CHAR_CONFIG);
         if (desc != null) {
             desc.setValue(BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE);
-            gatt.writeDescriptor(desc);
+            g.writeDescriptor(desc);
         }
     }
 
@@ -281,13 +308,16 @@ public class BluetoothService {
             enqueueBleWrite(bytes);
             return;
         }
-        if (outputStream == null) return;
-        try {
-            outputStream.write(bytes);
-        } catch (IOException | SecurityException e) {
-            e.printStackTrace();
-            notifyConnectionLost();
-        }
+        final OutputStream out = outputStream;
+        if (out == null) return;
+        writer.execute(() -> {
+            try {
+                out.write(bytes);
+            } catch (IOException | SecurityException e) {
+                Log.w(TAG, "write failed", e);
+                notifyConnectionLost();
+            }
+        });
     }
 
     /** Queue a BLE write; only one writeCharacteristic() is ever in flight at a time. */
@@ -297,10 +327,12 @@ public class BluetoothService {
             bleWriteQueue.add(bytes);
             return;
         }
+        BluetoothGatt g = gatt; BluetoothGattCharacteristic c = bleWriteChar;
+        if (g == null || c == null) return;
         bleWriteInFlight = true;
         try {
-            bleWriteChar.setValue(bytes);
-            gatt.writeCharacteristic(bleWriteChar);
+            c.setValue(bytes);
+            g.writeCharacteristic(c);
         } catch (SecurityException e) {
             bleWriteInFlight = false;
             notifyConnectionLost();

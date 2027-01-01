@@ -161,16 +161,6 @@ public class DeviceActivityList extends BaseActivity {
     }
 
     private void loadPairedDevices() {
-        if (!bluetoothAdapter.isEnabled()) {
-            new MaterialAlertDialogBuilder(this)
-                    .setTitle("Bluetooth is off")
-                    .setMessage("Bluetooth must be on to find your Arduino. Turn it on now?")
-                    .setPositiveButton("Turn On", (d, w) ->
-                            enableBtLauncher.launch(new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)))
-                    .setNegativeButton("Cancel", null)
-                    .show();
-            return;
-        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             if (ActivityCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT)
                     != PackageManager.PERMISSION_GRANTED) {
@@ -181,6 +171,22 @@ public class DeviceActivityList extends BaseActivity {
                         }, REQUEST_BT_PERMISSION);
                 return;
             }
+        }
+        if (!bluetoothAdapter.isEnabled()) {
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle("Bluetooth is off")
+                    .setMessage("Bluetooth must be on to find your Arduino. Turn it on now?")
+                    .setPositiveButton("Turn On", (d, w) ->
+                            {
+                                try {
+                                    enableBtLauncher.launch(new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE));
+                                } catch (SecurityException e) {
+                                    Toast.makeText(this, "Bluetooth permission is required", Toast.LENGTH_LONG).show();
+                                }
+                            })
+                    .setNegativeButton("Cancel", null)
+                    .show();
+            return;
         }
 
         Set<BluetoothDevice> paired = bluetoothAdapter.getBondedDevices();

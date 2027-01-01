@@ -76,7 +76,7 @@ public class TrainingDataManager {
 
     private final Context context;
     private Map<String, TrainingClass> classes;
-    private float matchThreshold = 0.15f;
+    private float matchThreshold = 0.40f;
 
     public TrainingDataManager(Context context) {
         this.context = context.getApplicationContext();
@@ -218,7 +218,8 @@ public class TrainingDataManager {
         for (List<String> sample : tc.sampleLabels) {
             Set<String> unique = new HashSet<>(sample); // count once per sample
             for (String label : unique) {
-                freq.merge(label, 1f / n, Float::sum);
+                Float old = freq.get(label);
+                freq.put(label, (old == null ? 0f : old) + 1f / n);
             }
         }
 

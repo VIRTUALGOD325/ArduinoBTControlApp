@@ -36,7 +36,7 @@ public class LedActivity extends AppCompatActivity implements BluetoothService.O
         BluetoothDevice device = getIntent().getParcelableExtra("device");
 
         if (device != null) {
-            ((TextView) findViewById(R.id.deviceName)).setText(device.getName());
+            ((TextView) findViewById(R.id.deviceName)).setText(BluetoothService.nameOf(device));
             updateStatus(false);
             if (!btService.isConnected()) {
                 connectToDevice(device);
@@ -105,7 +105,7 @@ public class LedActivity extends AppCompatActivity implements BluetoothService.O
                 updateStatus(false);
                 new MaterialAlertDialogBuilder(LedActivity.this)
                         .setTitle("Connection Failed")
-                        .setMessage("Could not connect to " + device.getName() + ".\n" + reason)
+                        .setMessage("Could not connect to " + BluetoothService.nameOf(device) + ".\n" + reason)
                         .setPositiveButton("OK", null)
                         .show();
             }

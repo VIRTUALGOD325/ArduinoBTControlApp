@@ -244,4 +244,17 @@
 
     </LinearLayout>
 
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:gravity="center"
+        android:paddingHorizontal="16dp"
+        android:layout_gravity="center_horizontal"
+        android:background="?attr/selectableItemBackground"
+        android:onClick="openPrivacyPolicy"
+        android:text="Privacy Policy"
+        android:textColor="#9ECAFF"
+        android:textSize="13sp"/>
+
 </LinearLayout>

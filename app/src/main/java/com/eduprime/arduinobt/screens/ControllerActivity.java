@@ -60,6 +60,10 @@ public class ControllerActivity extends BaseActivity
 
     private int  currentMode  = MODE_DPAD;
     private long lastSendTime = 0;
+    // Tilt and speed only send when their value changes, so they don't flood the link
+    // (and drown out the A–D buttons) with the same byte every 100 ms.
+    private String lastTiltCmd = null;
+    private char   lastSpeedCmd = 0;
 
     // D-Pad latch / momentary
     private boolean dpadLatch = false;
@@ -146,7 +150,7 @@ public class ControllerActivity extends BaseActivity
         uiInitialized = true;
 
         if (device != null) {
-            ((TextView) findViewById(R.id.deviceName)).setText(device.getName());
+            ((TextView) findViewById(R.id.deviceName)).setText(BluetoothService.nameOf(device));
             if (!btService.isConnected()) {
                 updateStatus(false);
                 connectToDevice(device);
@@ -197,7 +201,7 @@ public class ControllerActivity extends BaseActivity
         // Landscape controller mode
         findViewById(R.id.landscapeBtn).setOnClickListener(v -> {
             Intent i = new Intent(this, LandscapeControllerActivity.class);
-            if (device != null) i.putExtra("device_name", device.getName());
+            if (device != null) i.putExtra("device_name", BluetoothService.nameOf(device));
             startActivity(i);
         });
 
@@ -217,18 +221,23 @@ public class ControllerActivity extends BaseActivity
         });
 
         // Action buttons
-        findViewById(R.id.btnA).setOnTouchListener(actionTouch("cmd_a", "LED"));
-        findViewById(R.id.btnB).setOnTouchListener(actionTouch("cmd_b", "BZ"));
+        findViewById(R.id.btnA).setOnTouchListener(actionTouch("cmd_a", "W"));
+        findViewById(R.id.btnB).setOnTouchListener(actionTouch("cmd_b", "X"));
         findViewById(R.id.btnC).setOnTouchListener(actionTouch("cmd_c", "Y"));
-        findViewById(R.id.btnD).setOnTouchListener(actionTouch("cmd_d", "ESTOP"));
+        findViewById(R.id.btnD).setOnTouchListener(actionTouch("cmd_d", "Z"));
 
-        // Speed slider
+        // Speed slider — one byte per 10% step: '0'..'9', 'q' = 100%
+        // (the common Arduino BT RC-car convention; firmware reads it char by char).
         TextView speedValue = findViewById(R.id.speedValue);
         ((SeekBar) findViewById(R.id.speedSlider)).setOnSeekBarChangeListener(
                 new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar s, int p, boolean fromUser) {
-                speedValue.setText(p + "%");
-                if (fromUser) btService.send("SPD:" + p);
+                char c = speedChar(p);
+                speedValue.setText(p + "%  →  " + c);
+                if (fromUser && c != lastSpeedCmd && canSend()) {
+                    lastSpeedCmd = c;
+                    btService.send(String.valueOf(c));
+                }
             }
             @Override public void onStartTrackingTouch(SeekBar s) {}
             @Override public void onStopTrackingTouch(SeekBar s) {}
@@ -247,10 +256,10 @@ public class ControllerActivity extends BaseActivity
                 else if (ay > ax * 2)           cmd = prefs.getString("joy_down",  "B");
                 else if (ax > ay * 2 && x > 0) cmd = prefs.getString("joy_right", "R");
                 else if (ax > ay * 2)           cmd = prefs.getString("joy_left",  "L");
-                else if (y < 0 && x > 0)        cmd = prefs.getString("joy_ur",    "FR");
-                else if (y < 0)                 cmd = prefs.getString("joy_ul",    "FL");
-                else if (x > 0)                 cmd = prefs.getString("joy_dr",    "BR");
-                else                            cmd = prefs.getString("joy_dl",    "BL");
+                else if (y < 0 && x > 0)        cmd = prefs.getString("joy_ur",    "I");
+                else if (y < 0)                 cmd = prefs.getString("joy_ul",    "G");
+                else if (x > 0)                 cmd = prefs.getString("joy_dr",    "J");
+                else                            cmd = prefs.getString("joy_dl",    "H");
             }
             btService.send(cmd);
         });
@@ -316,10 +325,29 @@ public class ControllerActivity extends BaseActivity
             modeTabs[i].setBackgroundColor(i == mode ? 0xFF1E3A5F : 0xFF1A1A1A);
         }
 
+        lastTiltCmd = null; // re-send the current tilt state when entering Tilt
         if (mode == MODE_TILT)
             sensorManager.registerListener(this, accelerometer, SensorManager.SENSOR_DELAY_GAME);
         else
             sensorManager.unregisterListener(this);
+    }
+
+    /**
+     * Maps gravity in screen coordinates to a tilt command. sx: right-edge-down is
+     * negative; sy: top-edge-down (tilt forward) is negative.
+     */
+    static String tiltCommand(float sx, float sy, SharedPreferences prefs) {
+        final float dead = 2.5f;
+        if (Math.abs(sx) < dead && Math.abs(sy) < dead) return prefs.getString("tilt_stop", "S");
+        if (Math.abs(sy) >= Math.abs(sx))
+            return sy < 0 ? prefs.getString("tilt_fwd", "F") : prefs.getString("tilt_back", "B");
+        return sx < 0 ? prefs.getString("tilt_right", "R") : prefs.getString("tilt_left", "L");
+    }
+
+    /** 0–100% → '0'..'9' per 10% step, 'q' at 100%. */
+    static char speedChar(int percent) {
+        int step = Math.max(0, Math.min(100, percent)) / 10;
+        return step == 10 ? 'q' : (char) ('0' + step);
     }
 
     private void startVoice() {
@@ -343,9 +371,9 @@ public class ControllerActivity extends BaseActivity
         else if (s.contains("left"))                               cmd = prefs.getString("cmd_left",  "L");
         else if (s.contains("right"))                              cmd = prefs.getString("cmd_right", "R");
         else if (s.contains("stop")    || s.contains("halt"))      cmd = prefs.getString("cmd_stop",  "S");
-        else if (s.contains("led")     || s.contains("light"))     cmd = prefs.getString("cmd_a", "A");
-        else if (s.contains("buzz"))                               cmd = prefs.getString("cmd_b", "BZ");
-        else if (s.contains("auto"))                               cmd = prefs.getString("cmd_c", "AUTO");
+        else if (s.contains("led")     || s.contains("light"))     cmd = prefs.getString("cmd_a", "W");
+        else if (s.contains("buzz"))                               cmd = prefs.getString("cmd_b", "X");
+        else if (s.contains("auto"))                               cmd = prefs.getString("cmd_c", "Y");
         else                                                        cmd = speech;
 
         voiceStatus.setText("\"" + speech + "\"  →  " + cmd);
@@ -358,17 +386,13 @@ public class ControllerActivity extends BaseActivity
         if (!throttle()) return;
         if (!canSend()) return;
 
-        float ax = event.values[0]; // tilt left(-) / right(+)
-        float ay = event.values[1]; // tilt forward(+) / back(-)
-        float dead = 2.5f;
-
-        String cmd;
-        if      (Math.abs(ax) < dead && Math.abs(ay) < dead) cmd = prefs.getString("cmd_stop",  "S");
-        else if (Math.abs(ay) >= Math.abs(ax))                cmd = ay > 0 ? prefs.getString("cmd_fwd", "F") : prefs.getString("cmd_back", "B");
-        else                                                   cmd = ax < 0 ? prefs.getString("cmd_right","R") : prefs.getString("cmd_left","L");
+        float ax = event.values[0], ay = event.values[1];
+        String cmd = tiltCommand(ax, ay, prefs);
 
         tiltStatus.setText(String.format(Locale.getDefault(),
                 "x=%.1f  y=%.1f  →  %s", ax, ay, cmd));
+        if (cmd.equals(lastTiltCmd)) return;
+        lastTiltCmd = cmd;
         btService.send(cmd);
     }
 
@@ -399,16 +423,16 @@ public class ControllerActivity extends BaseActivity
     }
 
     private void loadButtonLabels() {
-        if (btnALabel != null) btnALabel.setText(prefs.getString("label_a", "TOGGLE LED"));
+        if (btnALabel != null) btnALabel.setText(prefs.getString("label_a", "LED"));
         if (btnBLabel != null) btnBLabel.setText(prefs.getString("label_b", "BUZZER"));
-        if (btnCLabel != null) btnCLabel.setText(prefs.getString("label_c", "AUTO MODE"));
+        if (btnCLabel != null) btnCLabel.setText(prefs.getString("label_c", "Y PIN"));
         if (btnDLabel != null) btnDLabel.setText(prefs.getString("label_d", "EMERGENCY"));
     }
 
     private void connectToDevice(BluetoothDevice device) {
         connectingDialog = new MaterialAlertDialogBuilder(this)
                 .setTitle("Connecting...")
-                .setMessage("Connecting to " + device.getName() + "\nMake sure the device is on.")
+                .setMessage("Connecting to " + BluetoothService.nameOf(device) + "\nMake sure the device is on.")
                 .setCancelable(false)
                 .create();
         connectingDialog.show();
@@ -418,7 +442,7 @@ public class ControllerActivity extends BaseActivity
             public void onConnected() {
                 dismissDialog();
                 updateStatus(true);
-                NotificationHelper.notifyConnected(ControllerActivity.this, device.getName());
+                NotificationHelper.notifyConnected(ControllerActivity.this, BluetoothService.nameOf(device));
             }
 
             @Override
@@ -427,7 +451,7 @@ public class ControllerActivity extends BaseActivity
                 updateStatus(false);
                 new MaterialAlertDialogBuilder(ControllerActivity.this)
                         .setTitle("Connection Failed")
-                        .setMessage("Could not connect to " + device.getName() + ".\n" + reason)
+                        .setMessage("Could not connect to " + BluetoothService.nameOf(device) + ".\n" + reason)
                         .setPositiveButton("OK", null)
                         .show();
             }

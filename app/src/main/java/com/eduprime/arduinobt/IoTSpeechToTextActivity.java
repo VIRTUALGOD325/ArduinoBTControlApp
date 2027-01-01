@@ -2,7 +2,6 @@ package com.eduprime.arduinobt;
 
 import android.Manifest;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.speech.RecognizerIntent;
@@ -27,7 +26,6 @@ public class IoTSpeechToTextActivity extends BaseActivity {
 
     private TextView listeningStatus, recognizedText, sentCommand;
     private DatabaseReference speechRef;
-    private SharedPreferences prefs;
 
     private final ActivityResultLauncher<Intent> voiceLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -54,8 +52,6 @@ public class IoTSpeechToTextActivity extends BaseActivity {
 
         speechRef = IoTFirebaseManager.getDatabase(this)
                 .getReference("commands/" + uid + "/voice");
-
-        prefs = getSharedPreferences("settings", MODE_PRIVATE);
 
         listeningStatus = findViewById(R.id.listeningStatus);
         recognizedText  = findViewById(R.id.recognizedText);
@@ -85,7 +81,7 @@ public class IoTSpeechToTextActivity extends BaseActivity {
             intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
                     RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
             intent.putExtra(RecognizerIntent.EXTRA_PROMPT,
-                    "Say a command (e.g., forward, back, left, right, stop)");
+                    "Speak — your words are sent as-is");
             voiceLauncher.launch(intent);
         } catch (Exception e) {
             listeningStatus.setText("Tap mic to speak");
@@ -93,33 +89,12 @@ public class IoTSpeechToTextActivity extends BaseActivity {
         }
     }
 
+    /** Sends what was said as-is (like the web app), e.g. "forward" — no F/B/L/R mapping. */
     private void processVoiceCommand(String speech) {
+        String text = speech.trim().toLowerCase(Locale.getDefault());
         recognizedText.setText("“" + speech + "”");
-        String s = speech.toLowerCase(Locale.getDefault());
-        String cmd;
-
-        if (s.contains("forward") || s.contains("ahead")) {
-            cmd = prefs.getString("cmd_fwd", "F");
-        } else if (s.contains("back") || s.contains("reverse")) {
-            cmd = prefs.getString("cmd_back", "B");
-        } else if (s.contains("left")) {
-            cmd = prefs.getString("cmd_left", "L");
-        } else if (s.contains("right")) {
-            cmd = prefs.getString("cmd_right", "R");
-        } else if (s.contains("stop") || s.contains("halt")) {
-            cmd = prefs.getString("cmd_stop", "S");
-        } else if (s.contains("led") || s.contains("light")) {
-            cmd = prefs.getString("cmd_a", "A");
-        } else if (s.contains("buzz")) {
-            cmd = prefs.getString("cmd_b", "BZ");
-        } else if (s.contains("auto")) {
-            cmd = prefs.getString("cmd_c", "AUTO");
-        } else {
-            cmd = speech;
-        }
-
-        sentCommand.setText(cmd);
-        speechRef.setValue(cmd);
+        sentCommand.setText(text);
+        speechRef.setValue(text);
     }
 
     @Override

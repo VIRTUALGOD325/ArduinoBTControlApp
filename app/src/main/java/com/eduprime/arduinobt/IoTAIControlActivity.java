@@ -257,8 +257,8 @@ public class IoTAIControlActivity extends BaseActivity {
 
     private void setupMlParams() {
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
-        int savedConf  = prefs.getInt("confidence", 0);
-        int savedMatch = prefs.getInt("matchThreshold", 15);
+        int savedConf  = prefs.getInt("confidence", 50);
+        int savedMatch = prefs.getInt("matchThreshold", 40);
 
         seekConfidence.setProgress(savedConf);
         seekMatchThreshold.setProgress(savedMatch);

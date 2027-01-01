@@ -2,23 +2,34 @@ package com.eduprime.arduinobt;
 
 import android.os.Bundle;
 import android.speech.tts.TextToSpeech;
-import android.widget.EditText;
+import android.widget.CheckBox;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.cardview.widget.CardView;
+import androidx.annotation.NonNull;
 
+import com.google.firebase.database.DataSnapshot;
+import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
+import com.google.firebase.database.ValueEventListener;
 
 import java.util.Locale;
 
+/**
+ * Speaker page — mirrors the web app's Speaker: listens to commands/{uid}/speaker and
+ * speaks each new message aloud on the phone.
+ */
 public class IoTTextToSpeechActivity extends BaseActivity implements TextToSpeech.OnInitListener {
 
-    private EditText ttsInput;
-    private TextView lastSpeechLabel;
+    private TextView speakerText;
+    private CheckBox autoSpeak;
     private TextToSpeech ttsEngine;
-    private DatabaseReference ttsRef;
     private boolean isTtsReady = false;
+
+    private DatabaseReference speakerRef;
+    private ValueEventListener speakerListener;
+    private String latest = "";
+    private String lastSpoken = "";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -26,81 +37,63 @@ public class IoTTextToSpeechActivity extends BaseActivity implements TextToSpeec
         setContentView(R.layout.activity_iot_text_to_speech);
 
         String uid = getIntent().getStringExtra("userGeneratedUID");
-        if (uid == null) {
-            finish();
-            return;
-        }
+        if (uid == null) { finish(); return; }
 
-        ttsRef = IoTFirebaseManager.getDatabase(this)
-                .getReference("commands/" + uid + "/speaker");
-
-        ttsInput        = findViewById(R.id.ttsInput);
-        lastSpeechLabel = findViewById(R.id.lastSpeechLabel);
-
+        speakerText = findViewById(R.id.speakerText);
+        autoSpeak   = findViewById(R.id.autoSpeak);
         findViewById(R.id.backBtn).setOnClickListener(v -> finish());
+        findViewById(R.id.replayCard).setOnClickListener(v -> speak(latest));
 
-        // Initialize Android TextToSpeech engine
         ttsEngine = new TextToSpeech(this, this);
 
-        CardView speakLocalBtn = findViewById(R.id.speakLocalCard);
-        speakLocalBtn.setOnClickListener(v -> speakLocally());
-
-        CardView sendIoTBtn = findViewById(R.id.sendIoTCard);
-        sendIoTBtn.setOnClickListener(v -> sendToIoT());
+        speakerRef = IoTFirebaseManager.getDatabase(this).getReference("commands/" + uid + "/speaker");
+        speakerListener = new ValueEventListener() {
+            @Override public void onDataChange(@NonNull DataSnapshot snap) {
+                Object v = snap.getValue();
+                if (v == null) return;
+                latest = String.valueOf(v);
+                speakerText.setText(latest);
+                maybeAutoSpeak();
+            }
+            @Override public void onCancelled(@NonNull DatabaseError e) {
+                Toast.makeText(IoTTextToSpeechActivity.this,
+                        "Couldn't read speaker: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+            }
+        };
+        speakerRef.addValueEventListener(speakerListener);
     }
 
     @Override
     public void onInit(int status) {
-        if (status == TextToSpeech.SUCCESS) {
-            int result = ttsEngine.setLanguage(Locale.US);
-            if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
-                Toast.makeText(this, "Language not supported by TextToSpeech", Toast.LENGTH_SHORT).show();
-            } else {
-                isTtsReady = true;
-            }
-        } else {
-            Toast.makeText(this, "TextToSpeech initialization failed", Toast.LENGTH_SHORT).show();
+        if (status != TextToSpeech.SUCCESS) {
+            Toast.makeText(this, "Text-to-speech isn't available on this phone", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        int r = ttsEngine.setLanguage(Locale.US);
+        if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) {
+            Toast.makeText(this, "English voice not installed", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        isTtsReady = true;
+        maybeAutoSpeak(); // a message may have arrived before the engine was ready
+    }
+
+    private void maybeAutoSpeak() {
+        if (autoSpeak.isChecked() && !latest.isEmpty() && !latest.equals(lastSpoken) && isTtsReady) {
+            lastSpoken = latest;
+            speak(latest);
         }
     }
 
-    private void speakLocally() {
-        String text = ttsInput.getText().toString().trim();
-        if (text.isEmpty()) {
-            Toast.makeText(this, "Please enter some text", Toast.LENGTH_SHORT).show();
-            return;
-        }
-
-        if (isTtsReady && ttsEngine != null) {
-            ttsEngine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "localTtsId");
-            lastSpeechLabel.setText(text);
-        } else {
-            Toast.makeText(this, "Text-to-Speech is not ready yet", Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    private void sendToIoT() {
-        String text = ttsInput.getText().toString().trim();
-        if (text.isEmpty()) {
-            Toast.makeText(this, "Please enter some text", Toast.LENGTH_SHORT).show();
-            return;
-        }
-
-        ttsRef.setValue(text)
-                .addOnSuccessListener(aVoid -> {
-                    lastSpeechLabel.setText(text);
-                    Toast.makeText(IoTTextToSpeechActivity.this, "Sent to IoT database", Toast.LENGTH_SHORT).show();
-                })
-                .addOnFailureListener(e -> {
-                    Toast.makeText(IoTTextToSpeechActivity.this, "Failed to send: " + e.getMessage(), Toast.LENGTH_SHORT).show();
-                });
+    private void speak(String msg) {
+        if (msg.isEmpty() || !isTtsReady) return;
+        ttsEngine.speak(msg, TextToSpeech.QUEUE_FLUSH, null, "speaker");
     }
 
     @Override
     protected void onDestroy() {
-        if (ttsEngine != null) {
-            ttsEngine.stop();
-            ttsEngine.shutdown();
-        }
+        if (speakerRef != null && speakerListener != null) speakerRef.removeEventListener(speakerListener);
+        if (ttsEngine != null) { ttsEngine.stop(); ttsEngine.shutdown(); }
         super.onDestroy();
     }
 }
