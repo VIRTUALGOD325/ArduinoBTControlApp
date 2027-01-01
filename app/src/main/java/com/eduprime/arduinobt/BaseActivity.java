@@ -65,6 +65,17 @@ public abstract class BaseActivity extends AppCompatActivity {
         );
     }
 
+    /** Wired up with android:onClick in the layouts that show a privacy policy link. */
+    public void openPrivacyPolicy(View v) {
+        try {
+            startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
+                    android.net.Uri.parse(getString(R.string.privacy_policy_url))));
+        } catch (android.content.ActivityNotFoundException e) {
+            android.widget.Toast.makeText(this, R.string.privacy_policy_url,
+                    android.widget.Toast.LENGTH_LONG).show();
+        }
+    }
+
     protected void navigateTo(Class<?> targetActivity) {
         android.content.Intent intent = new android.content.Intent(this, targetActivity);
         intent.addFlags(android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
